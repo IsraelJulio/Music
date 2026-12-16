@@ -9,6 +9,11 @@ const config: CapacitorConfig = {
   webDir: 'www',
   // Origem do localStorage da interface; trocar qualquer um dos dois perde os dados salvos.
   server: { androidScheme: 'https', hostname: 'localhost' },
+  plugins: {
+    // A interface é sempre escura: sem isto, com o celular no tema claro, a hora
+    // e a bateria ficam pretas sobre o fundo preto.
+    SystemBars: { style: 'DARK', initialViewportFitValueHint: 'cover' },
+  },
 };
 
 export default config;

@@ -1,6 +1,11 @@
 # Music
 
-App Android em Angular + Ionic + Capacitor, com atualização dentro do próprio app.
+Tocador pessoal das músicas e vídeos do celular, com atualização dentro do próprio app. Interface em Angular + Ionic + Capacitor; reprodução nativa em Kotlin com Media3.
+
+- Encontra sozinho as músicas e os vídeos do aparelho.
+- Toca em segundo plano e com a tela bloqueada, com controles na tela de bloqueio, na notificação e no fone.
+- Vídeos podem tocar só com o áudio.
+- Playlists, favoritos, fila, mais tocadas, busca e timer para dormir.
 
 ## Como uma versão chega ao celular
 
@@ -22,7 +27,9 @@ npm run lint
 npm run test:ci
 ```
 
-No navegador a verificação de atualização fica desligada. Recursos nativos só funcionam no APK.
+No navegador o app usa uma biblioteca de exemplo e uma reprodução simulada (`src/app/music/music.web.ts`), e a verificação de atualização fica desligada. Som e vídeo de verdade, só no APK.
+
+O workflow [Smoke test](.github/workflows/smoke.yml) abre o app em um emulador Android, toca músicas e vídeos e guarda capturas de tela. Rode pela aba Actions ou enviando um branch `smoke/*`.
 
 Quem tiver JDK 21 e Android SDK pode gerar um APK de teste, que convive com o publicado como "Music (dev)":
 
@@ -54,6 +61,11 @@ Trocar `RELEASES_REPO` depois não alcança os apps já instalados, que continua
 
 | Parte | Arquivo |
 |---|---|
+| Contrato entre a interface e o nativo | `src/app/music/music.plugin.ts` |
+| Biblioteca, playlists e player na interface | `src/app/music/` |
+| Telas | `src/app/pages/`, `src/app/ui/` |
+| Serviço de reprodução, fila, histórico e vídeo | `android/app/src/main/java/com/israeljulio/music/playback/` |
+| Busca de arquivos e capas | `android/app/src/main/java/com/israeljulio/music/library/` |
 | Verificação de versão | `src/app/core/update.service.ts` |
 | Aviso na tela | `src/app/core/update-banner.component.ts` |
 | Download e instalação | `android/app/src/main/java/com/israeljulio/music/updates/AppUpdaterPlugin.kt` |

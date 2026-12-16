@@ -1,0 +1,81 @@
+@if (player.current(); as track) {
+  <header (touchstart)="dragStart($event)" (touchmove)="dragMove($event)" (touchend)="dragEnd()" (touchcancel)="dragEnd()">
+    <button type="button" class="icon-button" aria-label="Close" (click)="menu.nowPlayingOpen.set(false)"><ion-icon name="chevron-down" /></button>
+    <span>{{ queueOpen() ? 'Up Next' : 'Now Playing' }}</span>
+    <button type="button" class="icon-button" aria-label="Options" (click)="menu.track(track)"><ion-icon name="ellipsis-vertical" /></button>
+  </header>
+
+  @if (queueOpen()) {
+    <div class="queue">
+      @for (item of player.queue(); track item.index; let first = $first) {
+        <div class="queue-row" [class.current]="first">
+          <button type="button" class="queue-main" (click)="player.skipTo(item)">
+            <app-cover [track]="item.track" />
+            <span class="names">
+              <span class="ellipsis queue-title">{{ item.track.title }}</span>
+              <span class="ellipsis muted">{{ label(item.track) }}</span>
+            </span>
+          </button>
+          @if (!first) {
+            <button type="button" class="icon-button muted" [attr.aria-label]="'Remove ' + item.track.title" (click)="player.removeFromQueue(item)">
+              <ion-icon name="close-outline" />
+            </button>
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <div #stage class="stage" (touchstart)="dragStart($event)" (touchmove)="dragMove($event)" (touchend)="dragEnd()" (touchcancel)="dragEnd()">
+      <div #art class="art" [style.--ratio]="ratio()"><app-cover [track]="track" [size]="900" /></div>
+    </div>
+  }
+
+  <div class="controls">
+    <div class="heading">
+      <div class="names">
+        <h1 class="ellipsis">{{ track.title }}</h1>
+        <p class="ellipsis muted">{{ label(track) }}</p>
+      </div>
+      <button type="button" class="icon-button favorite" aria-label="Favorite" [class.on]="playlists.isFavorite(track)"
+        [attr.aria-pressed]="playlists.isFavorite(track)" (click)="playlists.toggleFavorite(track)">
+        <ion-icon [name]="playlists.isFavorite(track) ? 'heart' : 'heart-outline'" />
+      </button>
+    </div>
+
+    <input class="seek" type="range" min="0" step="1000" aria-label="Position" [max]="player.state().durationMs" [value]="position()"
+      [style.--progress]="progress()" (input)="hold($event)" (change)="release($event)" />
+    <div class="times muted"><span>{{ time(position()) }}</span><span>{{ time(player.state().durationMs) }}</span></div>
+
+    <div class="transport">
+      <button type="button" class="icon-button" aria-label="Shuffle" [class.on]="player.state().shuffle" [attr.aria-pressed]="player.state().shuffle" (click)="player.toggleShuffle()">
+        <ion-icon name="shuffle" />
+      </button>
+      <button type="button" class="icon-button skip" aria-label="Previous" (click)="player.previous()"><ion-icon name="play-skip-back" /></button>
+      <button type="button" class="play" [attr.aria-label]="player.state().playing ? 'Pause' : 'Play'" (click)="player.toggle()">
+        <ion-icon [name]="player.state().playing ? 'pause' : 'play'" [class.nudge]="!player.state().playing" />
+      </button>
+      <button type="button" class="icon-button skip" aria-label="Next" (click)="player.next()"><ion-icon name="play-skip-forward" /></button>
+      <button type="button" class="icon-button repeat" [class.on]="player.state().repeat !== 'off'" [attr.aria-label]="'Repeat: ' + player.state().repeat" (click)="player.cycleRepeat()">
+        <ion-icon name="repeat-outline" />
+        @if (player.state().repeat === 'one') { <span class="one">1</span> }
+      </button>
+    </div>
+
+    <div class="extras">
+      @if (isVideo()) {
+        <button type="button" class="pill" (click)="player.toggleVideo()">
+          <ion-icon [name]="showsVideo() ? 'videocam-off-outline' : 'videocam-outline'" />{{ showsVideo() ? 'Audio only' : 'Show video' }}
+        </button>
+        @if (showsVideo()) {
+          <button type="button" class="pill compact" aria-label="Full screen" (click)="fullscreen()"><ion-icon name="expand-outline" /></button>
+        }
+      }
+      <button type="button" class="pill" aria-label="Up next" [class.compact]="isVideo()" [class.on]="queueOpen()" [attr.aria-pressed]="queueOpen()" (click)="queueOpen.set(!queueOpen())">
+        <ion-icon name="list-outline" />@if (!isVideo()) { Up next }
+      </button>
+      <button type="button" class="pill" aria-label="Sleep timer" [class.compact]="!sleepMinutes()" [class.on]="sleepMinutes()" (click)="menu.sleepTimer()">
+        <ion-icon name="moon-outline" />@if (sleepMinutes()) { {{ sleepMinutes() }} min }
+      </button>
+    </div>
+  </div>
+}

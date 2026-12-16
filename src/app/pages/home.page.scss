@@ -1,0 +1,26 @@
+.greeting { font-size: 16px; margin-bottom: 4px; }
+h1 { font-size: 31px; font-weight: 700; letter-spacing: -0.6px; line-height: 1.12; margin-bottom: 20px; }
+
+.hero { align-items: flex-end; background: linear-gradient(90deg, #1c0a35a6, transparent 70%), url('/assets/hero.svg') center / cover; border-radius: 22px; display: flex; height: 178px; justify-content: space-between; margin-top: 18px; padding: 18px; width: 100%; }
+.hero:active, .chart:active, .card:active { opacity: 0.8; }
+.hero-text { align-self: center; display: flex; flex-direction: column; font-size: 14px; gap: 4px; }
+.hero-text strong { font-size: 25px; letter-spacing: -0.4px; }
+.play { align-items: center; background: #fff; border-radius: 50%; color: #0d0818; display: flex; flex: none; font-size: 21px; height: 46px; justify-content: center; padding-left: 3px; width: 46px; }
+
+section { margin-top: 26px; }
+.section-head { align-items: center; display: flex; justify-content: space-between; margin-bottom: 8px; min-height: 40px; }
+h2 { font-size: 18.5px; font-weight: 700; letter-spacing: -0.2px; }
+.see-all { align-items: center; color: var(--app-text-muted); display: flex; font-size: 13.5px; gap: 3px; min-height: 40px; }
+
+.shelf { display: flex; gap: 14px; margin: 0 -20px; overflow-x: auto; padding: 0 20px; scrollbar-width: none; }
+.card { flex: none; width: 112px; }
+.card app-cover { aspect-ratio: 1; border-radius: 14px; width: 100%; }
+.wide .card { width: 196px; }
+.wide .card app-cover { aspect-ratio: 16 / 9; }
+.card-title { -webkit-box-orient: vertical; -webkit-line-clamp: 2; display: -webkit-box; font-size: 13.5px; font-weight: 500; line-height: 1.3; margin-top: 8px; overflow: hidden; }
+
+.chart { align-items: center; background: linear-gradient(100deg, #2a1e8f, #3f6df2); border-radius: 18px; display: flex; gap: 14px; padding: 12px 16px 12px 12px; width: 100%; }
+.chart.favorites { background: linear-gradient(100deg, #54168f, #b33ddb); }
+.chart app-cover { height: 58px; width: 58px; }
+.chart-text { display: flex; flex: 1; flex-direction: column; font-size: 13.5px; gap: 3px; }
+.chart-text strong { font-size: 17px; }

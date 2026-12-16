@@ -1,0 +1,56 @@
+:host {
+  background: radial-gradient(90% 55% at 50% 34%, #4b1c9c80, transparent 75%), linear-gradient(#150b2b, var(--app-bg) 80%);
+  display: flex;
+  flex-direction: column;
+  inset: 0;
+  overflow: hidden;
+  padding: calc(6px + var(--ion-safe-area-top)) 24px calc(18px + var(--ion-safe-area-bottom));
+  position: absolute;
+  transition: transform 280ms cubic-bezier(0.3, 0.8, 0.3, 1), visibility 280ms;
+  visibility: hidden;
+  z-index: 20;
+}
+
+:host(.open) { visibility: visible; }
+:host(.dragging) { transition: none; }
+
+header { align-items: center; display: flex; font-size: 14.5px; font-weight: 600; justify-content: space-between; margin: 0 -12px; touch-action: none; }
+
+// The picture takes the space left by the controls and keeps its own proportion.
+.stage { align-items: center; container-type: size; display: flex; flex: 1; justify-content: center; margin: 14px 0 22px; min-height: 0; touch-action: none; }
+.art { aspect-ratio: var(--ratio); width: min(100cqw, 100cqh * var(--ratio)); }
+.art app-cover { border-radius: 22px; box-shadow: 0 18px 50px #5a1fd04d; height: 100%; width: 100%; }
+
+.controls { flex: none; }
+.heading { align-items: center; display: flex; gap: 12px; margin-right: -8px; }
+.names { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
+h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.2px; }
+.favorite { font-size: 28px; }
+.on { color: var(--app-accent-soft); }
+.favorite.on { color: var(--app-accent); }
+
+.seek { appearance: none; background: none; display: block; height: 32px; margin: 10px 0 0; width: 100%; }
+.seek::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--app-accent) var(--progress), #ffffff24 var(--progress)); border-radius: 4px; height: 4px; }
+.seek::-webkit-slider-thumb { appearance: none; background: #fff; border-radius: 50%; height: 14px; margin-top: -5px; width: 14px; }
+.times { display: flex; font-size: 12.5px; font-variant-numeric: tabular-nums; justify-content: space-between; margin-top: -4px; }
+
+.transport { align-items: center; display: flex; justify-content: space-between; margin: 14px -10px 20px; }
+.skip { font-size: 30px; height: 56px; width: 56px; }
+.play { align-items: center; background: #fff; border-radius: 50%; color: #0d0818; display: flex; font-size: 34px; height: 74px; justify-content: center; width: 74px; }
+.play:active { transform: scale(0.95); }
+.nudge { margin-left: 4px; }
+.repeat { position: relative; }
+.one { font-size: 9px; font-weight: 800; position: absolute; }
+
+.extras { display: flex; gap: 10px; }
+.extras .pill { background: #ffffff10; flex: 1; font-size: 14px; padding: 0 14px; white-space: nowrap; }
+.extras .pill.compact { flex: none; padding: 0; width: 54px; }
+.extras ion-icon { font-size: 19px; }
+
+.queue { flex: 1; margin: 8px -12px 18px 0; min-height: 0; overflow-y: auto; }
+.queue-row { align-items: center; display: flex; }
+.queue-main { align-items: center; display: flex; flex: 1; gap: 12px; min-width: 0; padding: 6px 0; }
+.queue app-cover { height: 46px; width: 46px; }
+.queue .names { font-size: 13px; gap: 2px; }
+.queue-title { font-size: 15px; font-weight: 600; }
+.current .queue-title { color: var(--app-accent-soft); }

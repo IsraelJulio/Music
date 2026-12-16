@@ -1,18 +1,25 @@
-// :root.md: mesma especificidade da paleta escura do Ionic, que de outro modo venceria.
+// :root.md: same specificity as Ionic's dark palette, which would win otherwise.
 :root, :root.md {
-  --ion-background-color: #12101c;
-  --ion-text-color: #f5f3ff;
-  --ion-color-primary: #a78bfa;
-  --ion-color-primary-rgb: 167, 139, 250;
-  --ion-color-primary-contrast: #12101c;
-  --ion-color-primary-shade: #937adc;
-  --ion-color-primary-tint: #b097fb;
-  --ion-toolbar-background: var(--app-surface);
-  --app-surface: #1f1b30;
-  --app-text-muted: #b5afc9;
+  --app-bg: #0a0711;
+  --app-surface: #181322;
+  --app-surface-raised: #241c34;
+  --app-border: #ffffff12;
+  --app-accent: #8b3dff;
+  --app-accent-soft: #b58cff;
+  --app-text: #ffffff;
+  --app-text-muted: #a8a1b8;
 
-  // O Android 15+ desenha o app atrás das barras do sistema. O Capacitor 8 publica
-  // --safe-area-inset-*, porque env() vem zerado em WebViews antigas.
+  --ion-background-color: var(--app-bg);
+  --ion-text-color: var(--app-text);
+  --ion-font-family: 'Figtree Variable', system-ui, sans-serif;
+  --ion-color-primary: #8b3dff;
+  --ion-color-primary-rgb: 139, 61, 255;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-shade: #7a36e0;
+  --ion-color-primary-tint: #9750ff;
+
+  // Android 15+ draws the app behind the system bars. Capacitor 8 publishes
+  // --safe-area-inset-*, because env() is zero on older WebViews.
   --ion-safe-area-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --ion-safe-area-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 }

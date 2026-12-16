@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "Music - app Android",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "start": "ng serve",
     "build": "ng build",
@@ -23,6 +25,8 @@
     "@capacitor/android": "8.5.2",
     "@capacitor/app": "8.1.1",
     "@capacitor/core": "8.5.2",
+    "@capacitor/preferences": "^8.0.1",
+    "@fontsource-variable/figtree": "^5.3.1",
     "@ionic/angular": "9.0.4",
     "ionicons": "^8.1.0",
     "rxjs": "~7.8.0",

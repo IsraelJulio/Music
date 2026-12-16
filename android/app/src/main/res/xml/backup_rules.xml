@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Both point at media ids of this phone. Playlists also keep file paths, so they do go along. -->
+    <exclude domain="file" path="queue.json" />
+    <exclude domain="file" path="history.json" />
+</full-backup-content>

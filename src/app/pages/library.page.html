@@ -1,0 +1,56 @@
+<ion-content>
+  <div class="page">
+    <div class="top">
+      <h1 class="page-title">Your Library</h1>
+      <button type="button" class="icon-button round" aria-label="Search" (click)="nav.navigateRoot('/search', { animated: false })"><ion-icon name="search" /></button>
+    </div>
+
+    <div class="chips">
+      @for (name of sections; track name) {
+        <button type="button" [class.selected]="name === section()" [attr.aria-pressed]="name === section()" (click)="section.set(name)">{{ name }}</button>
+      }
+    </div>
+
+    @if (section() === 'Playlists') {
+      <button type="button" class="create" (click)="menu.createPlaylist()"><span><ion-icon name="add" /></span>Create Playlist</button>
+      <button type="button" class="row" (click)="open('favorites', 'all')">
+        <app-cover icon="heart" />
+        <span class="text"><span class="title">My Favorites</span><span class="muted">{{ count(playlists.favorites()) }}</span></span>
+      </button>
+      @for (item of saved(); track item.playlist.id) {
+        <div class="line">
+          <button type="button" class="row" (click)="open('playlist', item.playlist.id)">
+            <app-cover [track]="item.tracks[0]" [icon]="item.tracks.length ? '' : 'musical-notes'" />
+            <span class="text"><span class="title ellipsis">{{ item.playlist.name }}</span><span class="muted">{{ count(item.tracks) }}</span></span>
+          </button>
+          <button type="button" class="icon-button muted" [attr.aria-label]="'Options for ' + item.playlist.name" (click)="menu.playlist(item.playlist)"><ion-icon name="ellipsis-vertical" /></button>
+        </div>
+      }
+    } @else if (tracks(); as list) {
+      @if (list.length) {
+        <div class="actions">
+          <button type="button" class="pill primary" (click)="player.playAll(list)"><ion-icon name="play" />Play</button>
+          <button type="button" class="pill" (click)="player.shuffleAll(list)"><ion-icon name="shuffle" />Shuffle</button>
+        </div>
+        <app-track-list [tracks]="list" />
+      } @else if (missingAccess()) {
+        <div class="empty">
+          The app needs permission to show your {{ section() === 'Videos' ? 'videos' : 'songs' }}.<br />
+          <button type="button" class="pill" (click)="library.refused() ? library.openSettings() : library.requestAccess()">Allow access</button>
+        </div>
+      } @else {
+        <p class="empty">No {{ section() === 'Videos' ? 'videos' : 'songs' }} found on this phone.</p>
+      }
+    } @else if (groups(); as group) {
+      @for (item of group.items; track item.id) {
+        <button type="button" class="row" (click)="open(group.kind, item.id)">
+          <app-cover [class.circle]="group.kind === 'artist'" [track]="item.tracks[0]" />
+          <span class="text"><span class="title ellipsis">{{ item.name }}</span><span class="muted ellipsis">{{ count(item.tracks) }}</span></span>
+          <ion-icon class="muted" name="chevron-forward" />
+        </button>
+      } @empty {
+        <p class="empty">Nothing here yet. This list comes from the information saved inside your song files.</p>
+      }
+    }
+  </div>
+</ion-content>

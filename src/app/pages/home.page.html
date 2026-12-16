@@ -1,0 +1,60 @@
+<ion-content>
+  <div class="page">
+    <p class="greeting muted">{{ greeting() }}</p>
+    <h1>Discover<br />Your Sound</h1>
+
+    <button type="button" class="search-field" (click)="nav.navigateRoot('/search', { animated: false })">
+      <ion-icon name="search" />Search songs, artists...
+    </button>
+
+    @if (library.tracks().length) {
+      <button type="button" class="hero" (click)="player.shuffleAll(library.songs().length ? library.songs() : library.videos())">
+        <span class="hero-text"><strong>Your Mix</strong><span>Everything you love, shuffled.</span></span>
+        <span class="play"><ion-icon name="play" /></span>
+      </button>
+    } @else if (library.status() === 'ready') {
+      <div class="empty">
+        No songs or videos found on this phone yet. Copy some files over and they show up here by themselves.
+        <button type="button" class="pill" (click)="library.load()"><ion-icon name="refresh-outline" />Look again</button>
+      </div>
+    }
+
+    @for (shelf of shelves(); track shelf.id) {
+      <section>
+        <div class="section-head">
+          <h2>{{ shelf.title }}</h2>
+          <button type="button" class="see-all" [attr.aria-label]="'See all: ' + shelf.title" (click)="open(shelf.id)">See all <ion-icon name="chevron-forward" /></button>
+        </div>
+        <div class="shelf" [class.wide]="shelf.wide">
+          @for (track of shelf.tracks; track track.id) {
+            <button type="button" class="card" (click)="play(shelf.tracks, track)">
+              <app-cover [track]="track" [size]="320" />
+              <span class="card-title">{{ track.title }}</span>
+            </button>
+          }
+        </div>
+      </section>
+
+      @if (shelf.id === 'recent') {
+        <section>
+          <div class="section-head"><h2>Top Charts</h2></div>
+          <button type="button" class="chart" (click)="open('top')">
+            <app-cover [track]="player.mostPlayed()[0]" />
+            <span class="chart-text"><strong>Your Top 50</strong><span>What you play the most</span></span>
+            <ion-icon name="chevron-forward" />
+          </button>
+        </section>
+      }
+    }
+
+    @if (playlists.favorites().length) {
+      <section>
+        <button type="button" class="chart favorites" (click)="open('favorites')">
+          <app-cover icon="heart" />
+          <span class="chart-text"><strong>My Favorites</strong><span>{{ playlists.favorites().length }} saved</span></span>
+          <ion-icon name="chevron-forward" />
+        </button>
+      </section>
+    }
+  </div>
+</ion-content>
