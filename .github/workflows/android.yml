@@ -1,0 +1,141 @@
+name: Android
+
+# Commit na main: testa, gera a versão, assina o APK e publica a release que o app
+# instalado encontra ao abrir. Pull request: só testa.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Um por vez, em ordem: a versão de uma publicação parte da anterior.
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test:ci
+      - run: npm run build
+
+  release:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      # O app baixa sem login, então o repositório das releases precisa ser público.
+      # Com o código em repositório privado, aponte RELEASES_REPO para um público e
+      # crie o secret RELEASES_TOKEN (README.md).
+      RELEASES_REPO: ${{ vars.RELEASES_REPO || github.repository }}
+      GH_TOKEN: ${{ secrets.RELEASES_TOKEN || github.token }}
+      COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check release setup
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Faltam os secrets ANDROID_KEYSTORE_BASE64 e ANDROID_KEYSTORE_PASSWORD."
+            exit 1
+          fi
+          if [ "$(gh repo view "$RELEASES_REPO" --json visibility -q .visibility)" != "PUBLIC" ]; then
+            echo "::error::$RELEASES_REPO não é público: o app não conseguiria baixar as atualizações."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
+
+      - name: Compute version
+        run: |
+          # O maior entre a contagem de commits e a última publicação + 1: nunca
+          # repete nem diminui, mesmo reexecutando ou reescrevendo o histórico.
+          commits=$(git rev-list --count HEAD)
+          last=$(gh release list --repo "$RELEASES_REPO" --limit 100 --json tagName \
+            -q '[.[].tagName | capture("^v[0-9]+\\.[0-9]+\\.(?<n>[0-9]+)$").n | tonumber] | max // 0')
+          code=$(( commits > last ? commits : last + 1 ))
+          series=$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')")
+          echo "VERSION_CODE=$code" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=$series.$code" >> "$GITHUB_ENV"
+          echo "Versão $series.$code" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - run: npm ci
+      - run: npm run build:info
+      - run: npm run build
+      - run: npm run android:sync
+
+      - name: Build signed APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.p12
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-daemon \
+            -PappVersionCode="$VERSION_CODE" -PappVersionName="$VERSION_NAME"
+
+      - name: Publish release
+        run: |
+          mkdir dist
+          apk="music-$VERSION_NAME.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/$apk"
+          jq -n \
+            --argjson versionCode "$VERSION_CODE" \
+            --arg versionName "$VERSION_NAME" \
+            --arg apkUrl "https://github.com/$RELEASES_REPO/releases/download/v$VERSION_NAME/$apk" \
+            --arg sha256 "$(sha256sum "dist/$apk" | cut -d' ' -f1)" \
+            --arg commit "$COMMIT" \
+            '$ARGS.named' > dist/latest.json
+          # Em repositório separado a release é pública e o código não: a mensagem
+          # do commit fica de fora.
+          echo "Music $VERSION_NAME" > notes.md
+          target=()
+          if [ "$RELEASES_REPO" = "$GITHUB_REPOSITORY" ]; then
+            git log -1 --format=%B > notes.md
+            target=(--target "$COMMIT")
+          fi
+          # Os dois arquivos sobem como rascunho e só então a release fica pública.
+          gh release create "v$VERSION_NAME" "dist/$apk" dist/latest.json \
+            --repo "$RELEASES_REPO" "${target[@]}" --latest \
+            --title "Music $VERSION_NAME" --notes-file notes.md
+
+      - name: Verify the update is reachable without login
+        run: |
+          url="https://github.com/$RELEASES_REPO/releases/latest/download/latest.json"
+          for attempt in 1 2 3 4 5 6; do
+            found=$(curl -fsSL "$url" | jq -r .versionCode || true)
+            if [ "$found" = "$VERSION_CODE" ]; then
+              curl -fsSLI "$(curl -fsSL "$url" | jq -r .apkUrl)" > /dev/null
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$url devolveu '$found'; esperado $VERSION_CODE."
+          exit 1

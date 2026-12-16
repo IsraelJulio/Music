@@ -1,0 +1,29 @@
+node_modules/
+www/
+.angular/
+out-tsc/
+coverage/
+*.log
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
+
+# Chave de assinatura: se vazar, outra pessoa assina atualizações do app; se
+# sumir, ninguém mais atualiza por cima. Fica só nos secrets do GitHub e no seu backup.
+*.jks
+*.keystore
+*.p12
+keystore.properties
+.env
+.env.*
+
+.idea/
+.vscode/*.local.json
+.DS_Store
+Thumbs.db
+.claude/settings.local.json

@@ -1,0 +1,70 @@
+apply plugin: 'com.android.application'
+apply plugin: 'kotlin-android'
+
+// O CI (.github/workflows/android.yml) entrega a chave por variáveis de ambiente.
+def keystoreFile = System.getenv('ANDROID_KEYSTORE_FILE')
+def keystorePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
+
+android {
+    namespace = "com.israeljulio.music"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.israeljulio.music"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        // O CI injeta a versão a cada commit na main. O aparelho compara o versionCode
+        // para saber se há atualização, e o Android recusa instalar um número menor.
+        versionCode((project.findProperty('appVersionCode') ?: '1').toInteger())
+        versionName(project.findProperty('appVersionName') ?: 'dev')
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (keystoreFile) {
+                storeFile file(keystoreFile)
+                storePassword keystorePassword
+                keyAlias 'music'
+                keyPassword keystorePassword
+            }
+        }
+    }
+    buildTypes {
+        // APK de teste local: convive com o app publicado em vez de disputar com ele.
+        debug {
+            applicationIdSuffix '.dev'
+        }
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+// Sem a chave o Gradle geraria um APK não assinado, que nenhum aparelho instala.
+gradle.taskGraph.whenReady { graph ->
+    if (graph.hasTask(':app:packageRelease') && !(keystoreFile && keystorePassword)) {
+        throw new GradleException('Defina ANDROID_KEYSTORE_FILE e ANDROID_KEYSTORE_PASSWORD para gerar o release.')
+    }
+}
