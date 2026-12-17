@@ -72,8 +72,10 @@ class PlaybackService : MediaSessionService() {
             postState()
         }
 
+    // Not `foreground`: its setter would clash with Service.setForeground, hidden from the SDK but
+    // final at runtime, and the service would fail to load.
     /** Whether the app is on screen. In the background the video track is let go, see [applyVideoTracks]. */
-    var foreground = false
+    var appOnScreen = false
         set(value) {
             if (field == value) return
             field = value
@@ -325,7 +327,7 @@ class PlaybackService : MediaSessionService() {
         val decode = when {
             !videoEnabled -> false
             videoShown -> true
-            itemStarted || !player.isPlaying -> foreground
+            itemStarted || !player.isPlaying -> appOnScreen
             else -> decoding
         }
         if (decode == decoding) return

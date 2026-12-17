@@ -75,7 +75,7 @@ class MusicPlugin : Plugin(), PlaybackService.Listener, VideoOverlay.Host {
         PlaybackService.instance?.takeIf { it.listener === this }?.let {
             it.listener = null
             it.videoShown = false
-            it.foreground = false
+            it.appOnScreen = false
         }
         overlay.release()
         library.stopObserving()
@@ -333,7 +333,7 @@ class MusicPlugin : Plugin(), PlaybackService.Listener, VideoOverlay.Host {
 
     // The service picks the moment to start or stop decoding the video, see its applyVideoTracks.
     private fun updateVideoShown(service: PlaybackService) {
-        service.foreground = activityStarted
+        service.appOnScreen = activityStarted
         service.videoShown = activityStarted && overlay.visible
     }
 
