@@ -46,7 +46,6 @@ class MusicPlugin : Plugin(), PlaybackService.Listener, VideoOverlay.Host {
     private val pendingAccess = ArrayList<PluginCall>()
     private var controller: ListenableFuture<MediaController>? = null
     private var activityStarted = false
-    private val stopVideo = Runnable { PlaybackService.instance?.videoShown = activityStarted && overlay.visible }
 
     override fun load() {
         library = MediaLibrary(context)
@@ -73,10 +72,10 @@ class MusicPlugin : Plugin(), PlaybackService.Listener, VideoOverlay.Host {
     }
 
     override fun handleOnDestroy() {
-        mainHandler.removeCallbacks(stopVideo)
         PlaybackService.instance?.takeIf { it.listener === this }?.let {
             it.listener = null
             it.videoShown = false
+            it.foreground = false
         }
         overlay.release()
         library.stopObserving()
@@ -332,12 +331,10 @@ class MusicPlugin : Plugin(), PlaybackService.Listener, VideoOverlay.Host {
         }
     }
 
+    // The service picks the moment to start or stop decoding the video, see its applyVideoTracks.
     private fun updateVideoShown(service: PlaybackService) {
-        mainHandler.removeCallbacks(stopVideo)
-        // Coming back reloads the streams and can be heard, so a menu that covers the video for
-        // a moment does not stop it. With the activity stopped nobody sees it: stop right away.
-        if (activityStarted && service.videoShown && !overlay.visible) mainHandler.postDelayed(stopVideo, HIDDEN_VIDEO_MS)
-        else service.videoShown = activityStarted && overlay.visible
+        service.foreground = activityStarted
+        service.videoShown = activityStarted && overlay.visible
     }
 
     private fun stateJson(service: PlaybackService): JSObject {
@@ -440,8 +437,4 @@ class MusicPlugin : Plugin(), PlaybackService.Listener, VideoOverlay.Host {
 
     // JS numbers arrive as Int, Long or Double depending on their value; getInt and friends accept only some.
     private fun PluginCall.number(name: String) = (data.opt(name) as? Number)?.toDouble()
-
-    private companion object {
-        const val HIDDEN_VIDEO_MS = 10_000L
-    }
 }

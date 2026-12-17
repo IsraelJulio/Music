@@ -20,9 +20,10 @@ import androidx.media3.ui.PlayerView
 import com.israeljulio.music.R
 
 /**
- * The one video surface of the app. Embedded, it floats over the WebView at the frame the
- * page asks for; in fullscreen it moves into a black container above everything, with
- * Media3's own controls. It is a texture view, which is what allows rounded corners.
+ * The video views of the app. Embedded, a texture view floats over the WebView at the frame
+ * the page asks for: only a texture allows rounded corners. In fullscreen the player moves to a
+ * surface view in a black container above everything, with Media3's own controls: a surface
+ * does not depend on the UI thread for each frame, so big videos play smoother there.
  */
 @OptIn(UnstableApi::class)
 class VideoOverlay(
@@ -42,13 +43,15 @@ class VideoOverlay(
     }
 
     /** CSS pixels relative to the viewport. */
-    class Frame(val x: Double, val y: Double, val width: Double, val height: Double, val radius: Double)
+    data class Frame(val x: Double, val y: Double, val width: Double, val height: Double, val radius: Double)
 
     private val parent = webView.parent as ViewGroup
     private val content = activity.findViewById<ViewGroup>(android.R.id.content)
     private val view = LayoutInflater.from(activity).inflate(R.layout.video_overlay, parent, false) as PlayerView
+    private val fullView = LayoutInflater.from(activity).inflate(R.layout.video_fullscreen, content, false) as PlayerView
     private val density = activity.resources.displayMetrics.density
 
+    private var player: Player? = null
     private var frame: Frame? = null
     private var container: FrameLayout? = null
     private var previousOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
@@ -77,14 +80,19 @@ class VideoOverlay(
         })
         view.setOnTouchListener { _, event -> !fullscreen && taps.onTouchEvent(event) }
         parent.addView(view)
+        fullView.setFullscreenButtonState(true)
+        fullView.setFullscreenButtonClickListener { exitFullscreen() }
     }
 
     fun bind(player: Player?) {
-        view.player = player
+        this.player = player
+        (if (fullscreen) fullView else view).player = player
     }
 
     /** `null` hides it. Hidden, the view is GONE, so it takes no touches. */
     fun setFrame(frame: Frame?) {
+        // The page may send the same frame again; moving the view relayouts the WebView too.
+        if (frame == this.frame) return
         val wasVisible = visible
         this.frame = frame
         if (!fullscreen) layoutEmbedded()
@@ -95,20 +103,15 @@ class VideoOverlay(
     fun enterFullscreen(landscape: Boolean) {
         if (fullscreen) return
         val wasVisible = visible
-        parent.removeView(view)
         val black = FrameLayout(activity).apply {
             setBackgroundColor(Color.BLACK)
-            addView(view, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+            addView(fullView)
         }
         container = black
         content.addView(black, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        view.visibility = View.VISIBLE
-        view.clipToOutline = false
-        view.translationX = 0f
-        view.translationY = 0f
-        view.useController = true
-        view.setFullscreenButtonState(true)
-        view.setFullscreenButtonClickListener { exitFullscreen() }
+        // The new view first, so the player goes from one surface to the other without a gap.
+        player?.let { PlayerView.switchTargetView(it, view, fullView) }
+        view.visibility = View.GONE
         previousOrientation = activity.requestedOrientation
         activity.requestedOrientation =
             if (landscape) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
@@ -122,12 +125,10 @@ class VideoOverlay(
     fun exitFullscreen() {
         val black = container ?: return
         container = null
-        view.setFullscreenButtonClickListener(null)
-        view.useController = false
-        black.removeView(view)
-        content.removeView(black)
-        parent.addView(view)
         layoutEmbedded()
+        player?.let { PlayerView.switchTargetView(it, fullView, view) }
+        black.removeView(fullView)
+        content.removeView(black)
         activity.requestedOrientation = previousOrientation
         WindowInsetsControllerCompat(activity.window, activity.window.decorView).show(WindowInsetsCompat.Type.systemBars())
         host.onFullscreenExited()
@@ -137,10 +138,12 @@ class VideoOverlay(
     /** The screen stays on while a video is on screen and playing. */
     fun setKeepScreenOn(keepOn: Boolean) {
         view.keepScreenOn = keepOn
+        fullView.keepScreenOn = keepOn
     }
 
     fun release() {
         if (fullscreen) exitFullscreen()
+        player = null
         view.player = null
         parent.removeView(view)
     }

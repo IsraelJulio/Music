@@ -72,7 +72,15 @@ class PlaybackService : MediaSessionService() {
             postState()
         }
 
-    /** Whether a video view is on screen. Together with [videoEnabled] it decides if the video track is decoded. */
+    /** Whether the app is on screen. In the background the video track is let go, see [applyVideoTracks]. */
+    var foreground = false
+        set(value) {
+            if (field == value) return
+            field = value
+            applyVideoTracks()
+        }
+
+    /** Whether a video view is on screen. It always gets its picture, see [applyVideoTracks]. */
     var videoShown = false
         set(value) {
             if (field == value) return
@@ -305,9 +313,24 @@ class PlaybackService : MediaSessionService() {
 
     private fun persist() = store.save(snapshot())
 
-    private fun applyVideoTracks() {
+    /**
+     * Decides if the video track is decoded. Turning it on in the middle of a video reloads the
+     * streams, a hitch that can be heard, so while one plays it only changes when the picture is
+     * needed on screen or the user turns video off. Otherwise it waits for a moment when it is
+     * free: playback paused, or the next item starting. Until then a video keeps being decoded
+     * in the background, or stays as audio only in the app, without the view on screen.
+     */
+    private fun applyVideoTracks(itemStarted: Boolean = false) {
+        val decoding = C.TRACK_TYPE_VIDEO !in player.trackSelectionParameters.disabledTrackTypes
+        val decode = when {
+            !videoEnabled -> false
+            videoShown -> true
+            itemStarted || !player.isPlaying -> foreground
+            else -> decoding
+        }
+        if (decode == decoding) return
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !(videoEnabled && videoShown))
+            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !decode)
             .build()
     }
 
@@ -363,7 +386,9 @@ class PlaybackService : MediaSessionService() {
             // The handler's clock stops while the phone sleeps: a timer left over from a paused
             // session would otherwise go off in the middle of the next one.
             if (player.isPlaying && sleepAt != 0L && System.currentTimeMillis() >= sleepAt) setSleepTimer(0.0)
-            if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+            val itemStarted = events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)
+            if (itemStarted || events.contains(Player.EVENT_IS_PLAYING_CHANGED)) applyVideoTracks(itemStarted)
+            if (itemStarted) {
                 restartHistoryClock(itemChanged = true)
             } else if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) {
                 restartHistoryClock(itemChanged = false)
