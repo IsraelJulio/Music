@@ -10,6 +10,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
+import android.view.TextureView
 import android.widget.FrameLayout
 import androidx.annotation.OptIn
 import androidx.core.view.WindowInsetsCompat
@@ -20,10 +21,9 @@ import androidx.media3.ui.PlayerView
 import com.israeljulio.music.R
 
 /**
- * The video views of the app. Embedded, a texture view floats over the WebView at the frame
- * the page asks for: only a texture allows rounded corners. In fullscreen the player moves to a
- * surface view in a black container above everything, with Media3's own controls: a surface
- * does not depend on the UI thread for each frame, so big videos play smoother there.
+ * The one video surface of the app. Embedded, it floats over the WebView at the frame the
+ * page asks for; in fullscreen it moves into a black container above everything, with
+ * Media3's own controls. It is a texture view, which is what allows rounded corners.
  */
 @OptIn(UnstableApi::class)
 class VideoOverlay(
@@ -43,15 +43,13 @@ class VideoOverlay(
     }
 
     /** CSS pixels relative to the viewport. */
-    data class Frame(val x: Double, val y: Double, val width: Double, val height: Double, val radius: Double)
+    class Frame(val x: Double, val y: Double, val width: Double, val height: Double, val radius: Double)
 
     private val parent = webView.parent as ViewGroup
     private val content = activity.findViewById<ViewGroup>(android.R.id.content)
     private val view = LayoutInflater.from(activity).inflate(R.layout.video_overlay, parent, false) as PlayerView
-    private val fullView = LayoutInflater.from(activity).inflate(R.layout.video_fullscreen, content, false) as PlayerView
     private val density = activity.resources.displayMetrics.density
 
-    private var player: Player? = null
     private var frame: Frame? = null
     private var container: FrameLayout? = null
     private var previousOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
@@ -78,21 +76,17 @@ class VideoOverlay(
                 return true
             }
         })
-        view.setOnTouchListener { _, event -> !fullscreen && taps.onTouchEvent(event) }
+        view.setOnTouchListener { _, event -> frame != null && !fullscreen && taps.onTouchEvent(event) }
         parent.addView(view)
-        fullView.setFullscreenButtonState(true)
-        fullView.setFullscreenButtonClickListener { exitFullscreen() }
+        layoutEmbedded()
     }
 
     fun bind(player: Player?) {
-        this.player = player
-        (if (fullscreen) fullView else view).player = player
+        view.player = player
     }
 
     /** `null` hides it. Hidden, the view is GONE, so it takes no touches. */
     fun setFrame(frame: Frame?) {
-        // The page may send the same frame again; moving the view relayouts the WebView too.
-        if (frame == this.frame) return
         val wasVisible = visible
         this.frame = frame
         if (!fullscreen) layoutEmbedded()
@@ -103,15 +97,21 @@ class VideoOverlay(
     fun enterFullscreen(landscape: Boolean) {
         if (fullscreen) return
         val wasVisible = visible
+        parent.removeView(view)
         val black = FrameLayout(activity).apply {
             setBackgroundColor(Color.BLACK)
-            addView(fullView)
+            addView(view, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         }
         container = black
         content.addView(black, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        // The new view first, so the player goes from one surface to the other without a gap.
-        player?.let { PlayerView.switchTargetView(it, view, fullView) }
-        view.visibility = View.GONE
+        view.visibility = View.VISIBLE
+        view.alpha = 1f
+        view.clipToOutline = false
+        view.translationX = 0f
+        view.translationY = 0f
+        view.useController = true
+        view.setFullscreenButtonState(true)
+        view.setFullscreenButtonClickListener { exitFullscreen() }
         previousOrientation = activity.requestedOrientation
         activity.requestedOrientation =
             if (landscape) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
@@ -125,10 +125,12 @@ class VideoOverlay(
     fun exitFullscreen() {
         val black = container ?: return
         container = null
-        layoutEmbedded()
-        player?.let { PlayerView.switchTargetView(it, fullView, view) }
-        black.removeView(fullView)
+        view.setFullscreenButtonClickListener(null)
+        view.useController = false
+        black.removeView(view)
         content.removeView(black)
+        parent.addView(view)
+        layoutEmbedded()
         activity.requestedOrientation = previousOrientation
         WindowInsetsControllerCompat(activity.window, activity.window.decorView).show(WindowInsetsCompat.Type.systemBars())
         host.onFullscreenExited()
@@ -138,12 +140,10 @@ class VideoOverlay(
     /** The screen stays on while a video is on screen and playing. */
     fun setKeepScreenOn(keepOn: Boolean) {
         view.keepScreenOn = keepOn
-        fullView.keepScreenOn = keepOn
     }
 
     fun release() {
         if (fullscreen) exitFullscreen()
-        player = null
         view.player = null
         parent.removeView(view)
     }
@@ -151,7 +151,7 @@ class VideoOverlay(
     private fun layoutEmbedded() {
         val frame = frame
         if (frame == null) {
-            view.visibility = View.GONE
+            hide()
             return
         }
         radiusPx = (frame.radius * density).toFloat()
@@ -164,6 +164,33 @@ class VideoOverlay(
         view.translationY = webView.top + (frame.y * density).toFloat()
         view.clipToOutline = true
         view.invalidateOutline()
+        view.alpha = 1f
         view.visibility = View.VISIBLE
+    }
+
+    /**
+     * A texture view makes its surface only when drawn, and keeps it while GONE. A video decoded
+     * before the view first appears would have no surface, and some phones then show black until
+     * the next key frame. So until it has one the hidden view stays drawn, as one clear pixel.
+     */
+    private fun hide() {
+        val texture = view.videoSurfaceView as? TextureView
+        if (texture == null || texture.isAvailable) {
+            view.visibility = View.GONE
+            return
+        }
+        view.layoutParams = view.layoutParams.apply {
+            width = 1
+            height = 1
+        }
+        view.translationX = webView.left.toFloat()
+        view.translationY = webView.top.toFloat()
+        view.alpha = 0f
+        view.visibility = View.VISIBLE
+        view.postDelayed({ if (frame == null && !fullscreen) hide() }, SURFACE_CHECK_MS)
+    }
+
+    private companion object {
+        const val SURFACE_CHECK_MS = 200L
     }
 }
