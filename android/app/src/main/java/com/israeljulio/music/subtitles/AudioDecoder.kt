@@ -1,9 +1,11 @@
 package com.israeljulio.music.subtitles
 
+import android.content.Context
 import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.net.Uri
 import java.io.IOException
 import java.nio.ByteOrder
 
@@ -15,15 +17,16 @@ object AudioDecoder {
      * Decodes the audio track of a local media file (song or video) to 16 kHz mono floats and hands it over
      * in consecutive chunks of [chunkMs] (the last one shorter). [onChunk] gets the chunk and its start time
      * in ms; returning false stops decoding. Throws IOException when the file has no decodable audio.
+     * Takes the MediaStore address: scoped storage refuses to open media by its file path.
      */
-    fun decode(path: String, chunkMs: Long, onChunk: (samples: FloatArray, startMs: Long) -> Boolean) {
+    fun decode(context: Context, uri: Uri, chunkMs: Long, onChunk: (samples: FloatArray, startMs: Long) -> Boolean) {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
         try {
             try {
-                extractor.setDataSource(path)
+                extractor.setDataSource(context, uri, null)
             } catch (e: Exception) {
-                throw IOException("Cannot open $path", e)
+                throw IOException("Cannot open this file", e)
             }
             var track = -1
             var format: MediaFormat? = null

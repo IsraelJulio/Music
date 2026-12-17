@@ -5,6 +5,7 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import com.israeljulio.music.library.MediaLibrary
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
@@ -214,7 +215,7 @@ class SubtitlesPlugin : Plugin() {
 
             val cues = ArrayList<Cue>()
             publish(job, Result(request.id, "working", stage = "speech"))
-            AudioDecoder.decode(request.path, CHUNK_MS) { samples, startMs ->
+            AudioDecoder.decode(context, MediaLibrary.uri(request.id), CHUNK_MS) { samples, startMs ->
                 // Read before the check so a cancel in between still aborts this chunk.
                 val generation = whisper.generation()
                 if (job.cancelled) return@decode false
@@ -281,7 +282,8 @@ class SubtitlesPlugin : Plugin() {
 
     private fun cacheFile(request: Request): File {
         val media = File(request.path)
-        val key = "${request.path}|${media.length()}|${media.lastModified()}"
+        // The size and date read 0 when scoped storage hides the file, so the duration also tells versions apart.
+        val key = "${request.path}|${media.length()}|${media.lastModified()}|${request.durationMs}"
         val hash = MessageDigest.getInstance("SHA-1").digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
         return File(File(context.filesDir, "subtitles"), "$hash.json")
     }
