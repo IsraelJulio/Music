@@ -4,6 +4,10 @@ import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.graphics.Outline
+import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.GestureDetector
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -12,6 +16,7 @@ import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.view.TextureView
 import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.annotation.OptIn
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -54,6 +59,23 @@ class VideoOverlay(
     private var container: FrameLayout? = null
     private var previousOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     private var radiusPx = 0f
+    private var captionText: String? = null
+
+    // Not clickable, so touches reach the player controls below it.
+    private val caption = TextView(activity).apply {
+        setTextColor(Color.WHITE)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+        gravity = Gravity.CENTER
+        maxLines = 3
+        ellipsize = TextUtils.TruncateAt.END
+        val pad = (8 * density).toInt()
+        setPadding(pad * 2, pad, pad * 2, pad)
+        background = GradientDrawable().apply {
+            setColor(0x99000000.toInt())
+            cornerRadius = 8 * density
+        }
+        visibility = View.GONE
+    }
 
     val fullscreen get() = container != null
 
@@ -101,8 +123,18 @@ class VideoOverlay(
         val black = FrameLayout(activity).apply {
             setBackgroundColor(Color.BLACK)
             addView(view, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+            // After the player, so it is drawn above it; the bottom margin keeps it clear of the controls.
+            addView(
+                caption,
+                FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+                    bottomMargin = (48 * density).toInt()
+                    marginStart = (24 * density).toInt()
+                    marginEnd = (24 * density).toInt()
+                },
+            )
         }
         container = black
+        updateCaption()
         content.addView(black, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         view.visibility = View.VISIBLE
         view.alpha = 1f
@@ -128,6 +160,7 @@ class VideoOverlay(
         view.setFullscreenButtonClickListener(null)
         view.useController = false
         black.removeView(view)
+        black.removeView(caption)
         content.removeView(black)
         parent.addView(view)
         layoutEmbedded()
@@ -135,6 +168,18 @@ class VideoOverlay(
         WindowInsetsControllerCompat(activity.window, activity.window.decorView).show(WindowInsetsCompat.Type.systemBars())
         host.onFullscreenExited()
         host.onVisibleChanged()
+    }
+
+    /** The caption of the playing video, drawn in fullscreen only; the page shows it itself when embedded. */
+    fun setCaption(text: String?) {
+        captionText = text
+        updateCaption()
+    }
+
+    private fun updateCaption() {
+        val text = captionText
+        caption.text = text.orEmpty()
+        caption.visibility = if (fullscreen && !text.isNullOrBlank()) View.VISIBLE else View.GONE
     }
 
     /** The screen stays on while a video is on screen and playing. */

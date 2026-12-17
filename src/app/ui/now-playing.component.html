@@ -1,7 +1,7 @@
 @if (player.current(); as track) {
   <header (touchstart)="dragStart($event)" (touchmove)="dragMove($event)" (touchend)="dragEnd()" (touchcancel)="dragEnd()">
     <button type="button" class="icon-button" aria-label="Close" (click)="menu.nowPlayingOpen.set(false)"><ion-icon name="chevron-down" /></button>
-    <span>{{ queueOpen() ? 'Up Next' : 'Now Playing' }}</span>
+    <span>{{ queueOpen() ? 'Up Next' : lyricsShown() ? (isVideo() ? 'Subtitles' : 'Lyrics') : 'Now Playing' }}</span>
     <button type="button" class="icon-button" aria-label="Options" (click)="menu.track(track)"><ion-icon name="ellipsis-vertical" /></button>
   </header>
 
@@ -24,9 +24,28 @@
         </div>
       }
     </div>
+  } @else if (lyricsShown()) {
+    <app-lyrics />
   } @else {
     <div #stage class="stage" (touchstart)="dragStart($event)" (touchmove)="dragMove($event)" (touchend)="dragEnd()" (touchcancel)="dragEnd()">
-      <div #art class="art" [style.--ratio]="ratio()"><app-cover [track]="track" [size]="900" /></div>
+      <div #area class="area"><div #art class="art" [style.--ratio]="ratio()"><app-cover [track]="track" [size]="900" /></div></div>
+      @if (captionsShown()) {
+        <div class="caption" aria-live="off">
+          @switch (subtitles.phase()) {
+            @case ('ready') { @if (subtitles.activeCue(); as cue) { <span class="line">{{ cue.text }}</span> } }
+            @case ('speech') {
+              @if (subtitles.activeCue(); as cue) { <span class="line">{{ cue.text }}</span> }
+              @else { <span class="status muted">Transcribing… {{ subtitles.percent() }}%</span> }
+            }
+            @case ('loading') { <span class="status muted">Looking for subtitles…</span> }
+            @case ('model') { <span class="status muted">Downloading speech model… {{ subtitles.percent() }}%</span> }
+            @case ('needsModel') { <button type="button" class="pill primary" (click)="subtitles.generate()">Generate subtitles ({{ subtitles.modelMb() }} MB)</button> }
+            @case ('none') { <span class="status muted">No subtitles available</span> }
+            @case ('instrumental') { <span class="status muted">No subtitles available</span> }
+            @case ('error') { <span class="status muted">Subtitles unavailable</span><button type="button" class="pill" (click)="subtitles.retry()">Try again</button> }
+          }
+        </div>
+      }
     </div>
   }
 
@@ -36,6 +55,8 @@
         <h1 class="ellipsis">{{ track.title }}</h1>
         <p class="ellipsis muted">{{ label(track) }}</p>
       </div>
+      <button type="button" class="icon-button subtitles" [attr.aria-label]="showsVideo() ? 'Subtitles' : 'Lyrics'" [class.on]="subtitlesOn()"
+        [attr.aria-pressed]="subtitlesOn()" (click)="toggleSubtitles()"><ion-icon name="chatbox-ellipses-outline" /></button>
       <button type="button" class="icon-button favorite" aria-label="Favorite" [class.on]="playlists.isFavorite(track)"
         [attr.aria-pressed]="playlists.isFavorite(track)" (click)="playlists.toggleFavorite(track)">
         <ion-icon [name]="playlists.isFavorite(track) ? 'heart' : 'heart-outline'" />
@@ -70,7 +91,7 @@
           <button type="button" class="pill compact" aria-label="Full screen" (click)="fullscreen()"><ion-icon name="expand-outline" /></button>
         }
       }
-      <button type="button" class="pill" aria-label="Up next" [class.compact]="isVideo()" [class.on]="queueOpen()" [attr.aria-pressed]="queueOpen()" (click)="queueOpen.set(!queueOpen())">
+      <button type="button" class="pill" aria-label="Up next" [class.compact]="isVideo()" [class.on]="queueOpen()" [attr.aria-pressed]="queueOpen()" (click)="toggleQueue()">
         <ion-icon name="list-outline" />@if (!isVideo()) { Up next }
       </button>
       <button type="button" class="pill" aria-label="Sleep timer" [class.compact]="!sleepMinutes()" [class.on]="sleepMinutes()" (click)="menu.sleepTimer()">

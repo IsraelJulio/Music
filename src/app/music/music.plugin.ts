@@ -92,6 +92,8 @@ export interface MusicPlugin {
 
   /** Places the native video over the page, or hides it with `null`. It always covers the HTML under it. */
   setVideoFrame(options: { frame: VideoFrame | null }): Promise<void>;
+  /** Draws a subtitle line over the fullscreen video; `null` clears it. */
+  setVideoCaption(options: { text: string | null }): Promise<void>;
   enterFullscreen(): Promise<void>;
   exitFullscreen(): Promise<void>;
 

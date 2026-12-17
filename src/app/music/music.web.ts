@@ -84,6 +84,7 @@ export class MusicWeb extends WebPlugin implements MusicPlugin {
   async setVideoEnabled({ enabled }: { enabled: boolean }): Promise<void> { this.videoEnabled = enabled; this.changed(); }
   async setSleepTimer({ minutes }: { minutes: number }): Promise<void> { this.sleepAt = minutes ? Date.now() + minutes * 60_000 : 0; this.changed(); }
   async setVideoFrame(): Promise<void> { /* The browser shows the cover instead. */ }
+  async setVideoCaption(): Promise<void> { /* Fullscreen is Android only. */ }
   async enterFullscreen(): Promise<void> { /* Android only. */ }
   async exitFullscreen(): Promise<void> { /* Android only. */ }
 

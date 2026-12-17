@@ -39,7 +39,8 @@ export class PlayerService {
     await Music.addListener('fullscreen', ({ active }) => this.fullscreen.set(active));
     await Music.addListener('playbackError', ({ id }) => this.failed.set(this.library.get(id) ?? null));
     await App.addListener('resume', () => void this.refresh());
-    setInterval(() => this.tick(), 250);
+    // Every 100 ms, so a subtitle line changes within a tenth of a second of its time.
+    setInterval(() => this.tick(), 100);
     await this.refresh();
   }
 

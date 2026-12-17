@@ -1,0 +1,37 @@
+<div #scroller class="lyrics" (touchstart)="touched()" (wheel)="touched()">
+  @let phase = subtitles.phase();
+  @switch (phase) {
+    @case ('ready') { <ng-container *ngTemplateOutlet="lines" /> }
+    @case ('speech') { <ng-container *ngTemplateOutlet="lines" /> }
+    @case ('loading') { <p class="status muted">Looking for lyrics…</p> }
+    @case ('model') { <p class="status muted">Downloading speech model… {{ subtitles.percent() }}%</p> }
+    @case ('needsModel') {
+      <div class="status card">
+        <p class="headline">No lyrics found online.</p>
+        <p class="muted">Generate English subtitles on this phone? It downloads a {{ subtitles.modelMb() }} MB speech model once.</p>
+        <button type="button" class="pill primary" (click)="subtitles.generate()">Generate</button>
+      </div>
+    }
+    @case ('none') { <p class="status muted">No lyrics available</p> }
+    @case ('instrumental') { <p class="status muted">Instrumental</p> }
+    @case ('error') {
+      <div class="status card">
+        <p class="muted">{{ subtitles.result()?.error || 'Could not load lyrics.' }}</p>
+        <button type="button" class="pill primary" (click)="subtitles.retry()">Try again</button>
+      </div>
+    }
+  }
+</div>
+
+<ng-template #lines>
+  <div class="lines">
+    @for (cue of subtitles.cues(); track $index) {
+      <button type="button" class="line" [attr.data-index]="$index" [class.active]="$index === subtitles.activeIndex()"
+        [class.past]="$index < subtitles.activeIndex() || (subtitles.activeIndex() < 0 && cue.endMs <= player.positionMs())"
+        [class.fill]="$index === subtitles.activeIndex() && fills($index)"
+        [style.--fill]="$index === subtitles.activeIndex() ? subtitles.lineProgress() * 100 + '%' : null" (click)="seek(cue.startMs)">{{ cue.text }}</button>
+    }
+    @if (phase === 'speech') { <p class="note muted">Transcribing… {{ subtitles.percent() }}%</p> }
+    @else if (note(); as text) { <p class="note muted">{{ text }}</p> }
+  </div>
+</ng-template>

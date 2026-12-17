@@ -17,15 +17,23 @@
 header { align-items: center; display: flex; font-size: 14.5px; font-weight: 600; justify-content: space-between; margin: 0 -12px; touch-action: none; }
 
 // The picture takes the space left by the controls and keeps its own proportion.
-.stage { align-items: center; container-type: size; display: flex; flex: 1; justify-content: center; margin: 14px 0 22px; min-height: 0; touch-action: none; }
+.stage { display: flex; flex: 1; flex-direction: column; margin: 14px 0 22px; min-height: 0; touch-action: none; }
+.area { align-items: center; container-type: size; display: flex; flex: 1; justify-content: center; min-height: 0; }
 .art { aspect-ratio: var(--ratio); width: min(100cqw, 100cqh * var(--ratio)); }
 .art app-cover { border-radius: 22px; box-shadow: 0 18px 50px #5a1fd04d; height: 100%; width: 100%; }
+
+.caption { align-items: center; display: flex; flex: none; flex-direction: column; gap: 6px; height: 78px; justify-content: center; margin-top: 10px; overflow: hidden; text-align: center; }
+.caption .line { animation: caption-in 160ms ease-out; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 17px; font-weight: 600; line-height: 1.3; overflow: hidden; text-wrap: balance; }
+.caption .status { font-size: 14px; }
+.caption .pill { font-size: 13.5px; min-height: 40px; }
+@keyframes caption-in { from { opacity: 0; } }
 
 .controls { flex: none; }
 .heading { align-items: center; display: flex; gap: 12px; margin-right: -8px; }
 .names { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
 h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.2px; }
 .favorite { font-size: 28px; }
+.subtitles { font-size: 24px; margin-right: -6px; }
 .on { color: var(--app-accent-soft); }
 .favorite.on { color: var(--app-accent); }
 

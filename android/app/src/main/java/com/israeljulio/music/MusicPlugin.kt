@@ -274,6 +274,16 @@ class MusicPlugin : Plugin(), PlaybackService.Listener, VideoOverlay.Host {
         command(call) { overlay.exitFullscreen() }
     }
 
+    /** In fullscreen the video covers the WebView, so the caption is drawn natively. */
+    @PluginMethod
+    fun setVideoCaption(call: PluginCall) {
+        val text = call.getString("text")
+        mainHandler.post {
+            overlay.setCaption(text)
+            call.resolve()
+        }
+    }
+
     // --- Service events ---
 
     override fun onState() {
